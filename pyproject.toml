@@ -1,0 +1,8 @@
+# pyproject.toml (đặt ngang hàng với thư mục sqlipt/)
+[project]
+name = "sqlipt"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[project.scripts]
+sqlipt = "sqlipt.cli:main"

@@ -1,0 +1,118 @@
+-- Quan ly du an lon
+// Test gan het tinh nang sqlipt
+
+#define MAX_OLD 60
+#define MIN_OLD 18
+#define ACTIVE 1
+#define DONE 2
+#define FIND_EMP(n) nhanvien.getall(name, n)
+#define ADULT_EMP FIND_EMP('An')
+#define HIGH_SALARY 30000000
+
+.headers on
+.mode box
+
+table phongban = int.id.prikey, char[64].name.notnull.unique, char[128].truong_phong
+table nhanvien = int.id.prikey, char[128].name.notnull, int.old.notnull.check(old >= 18), int.luong.notnull.default(10000000), int.phong_id.notnull.fk(phongban.id, on_delete = CASCADE, on_update = CASCADE)
+table duan = int.id.prikey, char[128].name.notnull.unique, int.ngan_sach.notnull.check(ngan_sach >= 0), int.trang_thai.notnull.default(1)
+table congviec = int.id.prikey, char[256].name.notnull, int.duan_id.notnull.fk(duan.id, on_delete = CASCADE), int.nhanvien_id.fk(nhanvien.id, on_delete = CASCADE), int.trang_thai.notnull.default(1), int.uutien.notnull.check(uutien >= 1)
+
+index idx_nv_phong = nhanvien(phong_id)
+index idx_nv_luong = nhanvien(luong)
+uindex idx_duan_name = duan(name)
+index idx_cv_duan = congviec(duan_id)
+index idx_cv_nv = congviec(nhanvien_id)
+
+phongban.append('Ky thuat', 'An')
+phongban.append('Kinh doanh', 'Binh')
+phongban.append('Nhan su', 'Chi')
+phongban.append('Ke toan', 'Dung')
+
+nhanvien.append('An', 28, 45000000, 1)
+nhanvien.append('Binh', 32, 38000000, 2)
+nhanvien.append('Chi', 26, 25000000, 3)
+nhanvien.append('Dung', 41, 52000000, 4)
+nhanvien.append('Em, thuc tap sinh', 21, 8000000, 1)
+nhanvien.append('Phuc (remote)', 35, HIGH_SALARY, 1)
+nhanvien.append('Giang', 29, 27000000, 2)
+nhanvien.append('Ha', 24, 22000000, 3)
+
+duan.append('Website ban hang', 500000000, ACTIVE)
+duan.append('App di dong', 800000000, ACTIVE)
+duan.append('He thong ke toan', 300000000, ACTIVE)
+duan.append('Du an cu', 100000000, DONE)
+
+congviec.append('Thiet ke giao dien', 1, 1, ACTIVE, 3)
+congviec.append('Code backend', 1, 6, ACTIVE, 3)
+congviec.append('Test thanh toan', 1, 5, ACTIVE, 2)
+congviec.append('Code iOS', 2, 1, ACTIVE, 3)
+congviec.append('Code Android', 2, 6, ACTIVE, 2)
+congviec.append('Viet bao cao', 3, 4, ACTIVE, 1)
+congviec.append('Viec chua giao', 3, null, ACTIVE, 1)
+congviec.append('Viec da xong', 4, 2, DONE, 1)
+
+nhanvien.addorrep(5, 'Em', 22, 12000000, 1)
+nhanvien.replace(8, 'Ha Nguyen', 25, 24000000, 3)
+duan.addorrep(4, 'Du an cu', 120000000, DONE)
+
+nhanvien[7].#update('Giang Tran', 30, 30000000, 2)
+congviec[7].#update('Viec chua giao', 3, 3, ACTIVE, 2)
+phongban[2].#update('Kinh doanh', 'Giang Tran')
+
+ten_mac_dinh = 'An'
+ten_nv1 = nhanvien[1].name
+luong_nv1 = nhanvien[1].luong
+
+FIND_EMP(ten_mac_dinh)
+ADULT_EMP
+nhanvien.getall(name, ten_nv1)
+nhanvien.getall(luong, luong_nv1)
+nhanvien.getall()
+duan.getall(trang_thai, ACTIVE)
+
+nhanvien.select([name, old, luong])
+.distinct
+.where(old >= MIN_OLD and old <= MAX_OLD and luong >= HIGH_SALARY)
+.orderby(luong, desc)
+.limit(10)
+.offset(0)
+
+nhanvien.select([name, phong_id])
+.where(name like '%An%' or name like '%Ha%')
+.orderby(name, desc)
+
+congviec.select([name, duan_id, nhanvien_id])
+.where(nhanvien_id is not null and trang_thai = ACTIVE)
+.orderby(uutien, desc)
+.limit(5)
+
+congviec.select([name])
+.where(nhanvien_id is null)
+
+nhanvien.select([phong_id, count(*).as(total)])
+.groupby(phong_id)
+.having(phong_id >= 1)
+
+congviec.select([trang_thai, count(*).as(total)])
+.groupby(trang_thai)
+
+nhanvien.select([name, luong])
+.where(luong between 20000000 and 40000000)
+.orderby(luong, desc)
+
+nhanvien.select([name, phong_id])
+.where(phong_id in (1, 2) and not old < 25)
+
+duan.select([name, ngan_sach])
+.where(trang_thai != DONE and ngan_sach >= 300000000)
+.orderby(ngan_sach, desc)
+
+congviec.remove_where(trang_thai = DONE)
+nhanvien.remove_where(old < MIN_OLD)
+
+drop index idx_nv_luong
+
+phongban.getall()
+nhanvien.getall()
+duan.getall()
+congviec.getall()
